@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Tarcza Prawdy — gra o dezinformacji, cyberbezpieczeństwie i AI</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --bg2:#e8ecf6; --card:#ffffff; --ink:#17203a; --muted:#5a6580;
+    --accent:#2563eb; --accent2:#7c3aed; --ok:#15803d; --okbg:#dcfce7; --bad:#b91c1c; --badbg:#fee2e2;
+    --warnbg:#fef3c7; --warnink:#92400e; --line:#d8dfef; --shadow:0 6px 24px rgba(23,32,58,.10);
+  }
+  html[data-theme="dark"]{
+    --bg:#0e1424; --bg2:#131c33; --card:#1a2340; --ink:#e8edfa; --muted:#9aa7c7;
+    --accent:#6b9bff; --accent2:#b18cff; --ok:#4ade80; --okbg:#12321f; --bad:#f87171; --badbg:#3a1518;
+    --warnbg:#3a2f10; --warnink:#fbbf24; --line:#2a3554; --shadow:0 6px 24px rgba(0,0,0,.45);
+  }
+  html[data-size="big"]{ font-size:120%; }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body{
+    font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background: linear-gradient(160deg, var(--bg), var(--bg2));
+    color: var(--ink); min-height:100vh; line-height:1.5;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{ max-width:780px; margin:0 auto; padding:12px 14px 40px; }
+  header.top{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 0 14px;
+  }
+  .logo{ font-size:clamp(1.25rem,4vw,1.7rem); font-weight:800; letter-spacing:.3px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo .shield{ -webkit-text-fill-color:initial; }
+  .spacer{ flex:1; }
+  .iconbtn{
+    min-width:46px; min-height:46px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); font-size:1.15rem; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; transition:transform .08s;
+  }
+  .iconbtn:active{ transform:scale(.93); }
+  .iconbtn[aria-pressed="true"]{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+  .screen{ display:none; animation:fade .25s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:var(--shadow); margin-bottom:14px; }
+  h2{ font-size:1.25rem; margin-bottom:8px; }
+  h3{ font-size:1.05rem; margin-bottom:6px; }
+  p.muted{ color:var(--muted); font-size:.95rem; }
+  .modebtn{
+    width:100%; text-align:left; display:flex; gap:14px; align-items:center;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:16px; margin-bottom:12px; cursor:pointer; box-shadow:var(--shadow); transition:transform .08s;
+  }
+  .modebtn:hover{ transform:translateY(-2px); }
+  .modebtn .em{ font-size:2rem; }
+  .modebtn .t{ font-weight:700; font-size:1.08rem; }
+  .modebtn .d{ color:var(--muted); font-size:.92rem; }
+  .modebtn .best{ margin-left:auto; color:var(--accent); font-weight:700; font-size:.9rem; white-space:nowrap; }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:52px; padding:12px 20px; border-radius:14px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); font-size:1rem; font-weight:600; cursor:pointer;
+    transition:transform .08s;
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn.primary{ background:linear-gradient(90deg,var(--accent),var(--accent2)); border:none; color:#fff; }
+  html[data-theme="dark"] .btn.primary{ color:#0e1424; }
+  .btn.wide{ width:100%; }
+  .btn.ok{ border-color:var(--ok); }
+  .btn.bad{ border-color:var(--bad); }
+  .answers{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .answers .btn{ text-align:left; justify-content:flex-start; }
+  .row2{ display:flex; gap:10px; }
+  .row2 .btn{ flex:1; }
+  .msgcard{ border-radius:14px; border:1px solid var(--line); padding:14px; margin:12px 0; font-size:.98rem; }
+  .msgcard.sms{ background:var(--bg2); font-family:ui-monospace, monospace; white-space:pre-wrap; }
+  .msgcard.mail{ background:var(--bg2); }
+  .msgcard.social{ background:var(--bg2); }
+  .msgcard .meta{ color:var(--muted); font-size:.82rem; margin-bottom:6px; font-family:system-ui; }
+  .feedback{ border-radius:14px; padding:14px; margin-top:14px; display:none; }
+  .feedback.show{ display:block; animation:fade .25s ease; }
+  .feedback.good{ background:var(--okbg); border:1px solid var(--ok); }
+  .feedback.err{ background:var(--badbg); border:1px solid var(--bad); }
+  .feedback .verdict{ font-weight:800; margin-bottom:6px; }
+  .feedback a{ color:var(--accent); }
+  .progress{ height:10px; background:var(--line); border-radius:99px; overflow:hidden; margin:8px 0 14px; }
+  .progress .bar{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s; }
+  .hud{ display:flex; gap:14px; align-items:center; font-weight:700; margin-bottom:4px; flex-wrap:wrap; }
+  .hud .score{ color:var(--accent); }
+  .hud .streak{ color:var(--accent2); }
+  .bigscore{ font-size:2.4rem; font-weight:800; text-align:center; margin:8px 0; }
+  .facts li{ margin:10px 0 10px 4px; padding-left:10px; list-style:none; border-left:3px solid var(--accent); }
+  .facts li b{ display:block; }
+  .facts li span{ color:var(--muted); font-size:.88rem; }
+  .facts a{ color:var(--accent); }
+  .flags{ list-style:none; }
+  .flags li{ padding:9px 12px; border-radius:12px; background:var(--bg2); margin-bottom:8px; }
+  .modal{ position:fixed; inset:0; background:rgba(6,10,22,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal.show{ display:flex; }
+  .modal .inner{ background:var(--card); border:1px solid var(--line); border-radius:18px; max-width:560px; width:100%; max-height:85vh; overflow:auto; padding:20px; box-shadow:var(--shadow); }
+  .modal h3{ margin-bottom:10px; }
+  .modal .close{ margin-top:14px; }
+  footer{ text-align:center; color:var(--muted); font-size:.85rem; padding:22px 8px 10px; }
+  footer a{ color:var(--accent); font-weight:600; }
+  .tag{ display:inline-block; font-size:.75rem; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--bg2); color:var(--muted); border:1px solid var(--line); margin-bottom:8px; }
+  .note{ background:var(--warnbg); color:var(--warnink); border-radius:12px; padding:10px 14px; font-size:.88rem; margin:10px 0; }
+  a{ color:var(--accent); }
+  @media (max-width:480px){ .card{ padding:14px; } .row2{ flex-direction:column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">🛡️ <span class="shield">TARCZA PRAWDY</span></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="btnFont" title="Większy tekst" aria-label="Większy tekst" aria-pressed="false">A</button>
+    <button class="iconbtn" id="btnTheme" title="Tryb ciemny / jasny" aria-label="Zmień motyw">🌙</button>
+    <button class="iconbtn" id="btnSfx" title="Efekty dźwiękowe" aria-label="Efekty dźwiękowe" aria-pressed="true">🔔</button>
+    <button class="iconbtn" id="btnMusic" title="Muzyka w tle" aria-label="Muzyka w tle" aria-pressed="true">🎵</button>
+  </header>
+
+  <!-- EKRAN: MENU -->
+  <section class="screen active" id="screen-menu">
+    <div class="card">
+      <h2>Wybierz misję</h2>
+      <p class="muted">Naucz się rozpoznawać fałszywe treści, oszustwa i materiały tworzone przez sztuczną inteligencję. Każda odpowiedź kończy się krótką lekcją ze źródłem.</p>
+    </div>
+    <button class="modebtn" data-mode="fakt"><span class="em">📰</span><span><div class="t">Fakt czy Fałsz?</div><div class="d">Oceń, czy wiadomość jest prawdziwa czy wprowadza w błąd.</div></span><span class="best" id="best-fakt"></span></button>
+    <button class="modebtn" data-mode="pulapka"><span class="em">🪤</span><span><div class="t">Wykryj Pułapkę</div><div class="d">SMS, e-mail, telefon. Gdzie kryje się oszustwo?</div></span><span class="best" id="best-pulapka"></span></button>
+    <button class="modebtn" data-mode="ai"><span class="em">🤖</span><span><div class="t">AI czy Człowiek?</div><div class="d">Deepfake, klonowany głos, generowane zdjęcia. Poznaj znaki.</div></span><span class="best" id="best-ai"></span></button>
+    <button class="modebtn" data-mode="cyber"><span class="em">🔐</span><span><div class="t">Tarcza Cyber</div><div class="d">Hasła, 2FA, aktualizacje. Zbuduj swoją obronę.</div></span><span class="best" id="best-cyber"></span></button>
+    <button class="modebtn" data-open="knowledge"><span class="em">📚</span><span><div class="t">Baza Wiedzy</div><div class="d">Fakty ze źródeł, czerwone flagi, gdzie zgłaszać zagrożenia.</div></span></button>
+    <div class="card">
+      <h3>Dla kogo jest ta gra?</h3>
+      <p class="muted">Dla wszystkich: dzieci, dorosłych i w szczególności seniorów, którzy są najczęstszym celem oszustów. Duże przyciski i tryb powiększonego tekstu (przycisk „A” u góry) ułatwiają grę na telefonie i komputerze.</p>
+    </div>
+  </section>
+
+  <!-- EKRAN: GRA -->
+  <section class="screen" id="screen-game">
+    <div class="hud"><span id="gMode">—</span><span class="spacer"></span><span class="score" id="gScore">0 pkt</span><span class="streak" id="gStreak"></span></div>
+    <div class="progress"><div class="bar" id="gBar"></div></div>
+    <div class="card" id="gQuestion"></div>
+    <div id="gAnswers" class="answers"></div>
+    <div id="gFeedback" class="feedback"></div>
+    <div style="margin-top:14px; display:flex; gap:10px;">
+      <button class="btn" id="gBack">← Menu</button>
+      <button class="btn primary" id="gNext" style="display:none;">Dalej →</button>
+    </div>
+  </section>
+
+  <!-- EKRAN: WYNIK -->
+  <section class="screen" id="screen-result">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:3rem;" id="rEmoji">🏆</div>
+      <h2 id="rTitle">Misja zakończona!</h2>
+      <div class="bigscore" id="rScore">0 / 0</div>
+      <p class="muted" id="rText"></p>
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button class="btn primary" id="rAgain" style="flex:1;">Zagraj ponownie</button>
+        <button class="btn" id="rMenu" style="flex:1;">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN: BAZA WIEDZY -->
+  <section class="screen" id="screen-knowledge">
+    <button class="btn" id="kBack">← Menu</button>
+    <div class="card" style="margin-top:12px;">
+      <h2>📚 Fakty ze zweryfikowanych źródeł</h2>
+      <ul class="facts">
+        <li><b>Nieprawdziwe wiadomości rozprzestrzeniają się szybciej niż prawdziwe: mają o ok. 70% większą szansę na udostępnienie.</b><span>Badanie MIT opublikowane w „Science” (2018), przytoczone przez Ośrodek Analizy Dezinformacji NASK. <a href="https://oad.nask.pl/" target="_blank" rel="noopener">oad.nask.pl</a></span></li>
+        <li><b>Liczba oszustw komputerowych w Polsce wzrosła około dwukrotnie: z ok. 35 tys. w 2022 r. do ok. 75 tys. w 2023 r.</b><span>NASK-PIB, poradnik „#Halo! Tu cyberbezpieczny Senior” (2024). <a href="https://www.nask.pl/media/2024/11/Poradnik__Halo__Tu_cyberbezpieczny_Senior.pdf" target="_blank" rel="noopener">poradnik (PDF)</a></span></li>
+        <li><b>Straty Polaków z przestępstw telefonicznych typu „na wnuczka” i „na urzędnika” w 2022 r. przekroczyły 141 mln zł; ofiarami było ok. 3,5 tys. osób powyżej 65. roku życia.</b><span>Dane Krajowego Systemu Informacyjnego Policji, przytoczone w kampanii NASK, CBZC i WIB. <a href="https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" target="_blank" rel="noopener">gov.pl</a></span></li>
+        <li><b>87% badanych jest przekonanych, że dezinformacja wpłynęła już na życie polityczne w ich kraju.</b><span>UNESCO (2023), przytoczone przez NASK. <a href="https://www.nask.pl/dezinfo" target="_blank" rel="noopener">nask.pl/dezinfo</a></span></li>
+        <li><b>Treści o charakterze moralno-emocjonalnym są rozpowszechniane o ok. 20% częściej.</b><span>Ośrodek Analizy Dezinformacji NASK. <a href="https://oad.nask.pl/" target="_blank" rel="noopener">oad.nask.pl</a></span></li>
+        <li><b>Osoby, które otrzymały wskazówki o rozsądnym korzystaniu z mediów cyfrowych, o ok. 21% rzadziej miały zamiar udostępniać fałszywe treści. Edukacja działa!</b><span>Ośrodek Analizy Dezinformacji NASK. <a href="https://oad.nask.pl/" target="_blank" rel="noopener">oad.nask.pl</a></span></li>
+        <li><b>W latach 2022-2023 wygenerowano za pomocą AI tyle obrazów, ile zdjęć wykonano przez pierwsze 150 lat fotografii (szacunki).</b><span>Everypixel, przytoczone przez Ośrodek Analizy Dezinformacji NASK. <a href="https://oad.nask.pl/" target="_blank" rel="noopener">oad.nask.pl</a></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>🚩 Czerwone flagi manipulacji</h2>
+      <p class="muted">Manipulatorzy działają podobnie, niezależnie od tego, czy chcą sprzedać „cudowną inwestycję”, rozpowszechnić fałszywą plotkę czy wyłudzić hasło. Wiedza o tych mechanizmach chroni, ale może być też nadużyta: dlatego traktuj ją odpowiedzialnie.</p>
+      <ul class="flags">
+        <li>⏱️ <b>Sztuczna pilność:</b> „tylko dziś”, „natychmiast”, „masz 5 minut”. Cel: zablokować myślenie.</li>
+        <li>😱 <b>Silne emocje:</b> strach, gniew, wstyd. Treści, które Cię rozdrażnią, warto sprawdzić zanim je udostępnisz.</li>
+        <li>🔗 <b>Podejrzany adres:</b> literówki w domenie (np. „twoj-bank-potwierdzenie.info” zamiast adresu banku).</li>
+        <li>💳 <b>Prośba o dane:</b> hasło, kod SMS, numer karty, „opłata 1,50 zł”. Bank i urząd tego nie robią.</li>
+        <li>👤 <b>Brak źródła:</b> anonimowy autor, brak daty, brak linku do oryginalnego komunikatu.</li>
+        <li>📣 <b>Wezwanie do masowego udostępniania:</b> „przekaż dalej, zanim usuną!”.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>📞 Co robić? (zgodnie z rekomendacjami instytucji)</h2>
+      <ul class="flags">
+        <li>📲 <b>Podejrzany SMS:</b> przekaż go na numer <b>8080</b> (zgłoszenia CERT Polska), potem usuń.</li>
+        <li>🖥️ <b>Incydent bezpieczeństwa:</b> zgłoś na <a href="https://incydent.cert.pl" target="_blank" rel="noopener">incydent.cert.pl</a> lub e-mail <b>incydent@cert.pl</b>.</li>
+        <li>📰 <b>Fałszywe treści:</b> zgłoś do Ośrodka Analizy Dezinformacji NASK: <b>dezinformacja@nask.pl</b>. Weryfikacje szukaj m.in. w serwisie <a href="https://demagog.org.pl/" target="_blank" rel="noopener">Demagog</a>.</li>
+        <li>🚨 <b>Podejrzenie oszustwa:</b> natychmiast zadzwoń na <b>112</b> i do banku (numer z odwrotu karty lub ze strony banku, nie z wiadomości), zablokuj kartę i konto.</li>
+        <li>☎️ <b>Dzwoni „wnuczek” lub „urzędnik”:</b> odłóż słuchawkę i zadzwoń samodzielnie do rodziny lub na oficjalną infolinię. Nigdy nie przekazuj pieniędzy bez weryfikacji.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>ℹ️ O grze i o autorze</h2>
+      <p class="muted">„Tarcza Prawdy” to gra przeglądarkowa o charakterze edukacyjnym, informacyjnym i rozrywkowym. Muzyka i efekty dźwiękowe są generowane w przeglądarce (Web Audio API), więc gra nie wymaga plików audio i działa offline po zapisaniu. Gra jest dual-use z założenia: pokazuje mechanizmy manipulacji, żeby uczyć obrony. Prosimy, aby nie wykorzystywać jej treści do tworzenia własnych manipulacji.</p>
+      <p style="margin-top:8px;"><b>Autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">Damian Kita</a></b></p>
+    </div>
+  </section>
+
+  <footer>
+    🛡️ Tarcza Prawdy · autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">Damian Kita</a> · gra edukacyjna oparta na materiałach NASK, CERT Polska i gov.pl
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============ DANE GRY (treści ze zweryfikowanych źródeł) ============ */
+const MODES = {
+  fakt: {
+    title: "📰 Fakt czy Fałsz?",
+    desc: "Przeczytaj wiadomość i oceń, czy jest prawdziwa.",
+    type: "tf",
+    items: [
+      { q:"Nieprawdziwe wiadomości mają o około 70% większą szansę na udostępnienie niż prawdziwe.", a:true,
+        why:"Badanie MIT opublikowane w czasopiśmie „Science” wykazało, że fałszywe newsy rozprzestrzeniają się szybciej i głębiej, ponieważ mocniej odwołują się do emocji.", src:"MIT / Science (2018) przez OAD NASK", url:"https://oad.nask.pl/" },
+      { q:"Liczba oszustw komputerowych w Polsce w 2023 r. była około dwukrotnie wyższa niż rok wcześniej.", a:true,
+        why:"Liczba ta wzrosła z ok. 35 tys. przypadków w 2022 r. do ok. 75 tys. w 2023 r. Oszustwa dotykają coraz większej liczby osób, w tym seniorów.", src:"NASK-PIB, poradnik „#Halo! Tu cyberbezpieczny Senior” (2024)", url:"https://www.nask.pl/media/2024/11/Poradnik__Halo__Tu_cyberbezpieczny_Senior.pdf" },
+      { q:"Straty Polaków z przestępstw telefonicznych typu „na wnuczka” i „na urzędnika” w 2022 r. przekroczyły 141 mln zł.", a:true,
+        why:"Z danych Krajowego Systemu Informacyjnego Policji wynika, że ofiarami było ok. 3,5 tys. osób powyżej 65. roku życia. Dlatego seniorzy są szczególnym adresem edukacji cyberbezpieczeństwa.", src:"Krajowy System Informacyjny Policji przez NASK, CBZC i WIB", url:"https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" },
+      { q:"Fałszywe SMS-y od „banku” zawsze przychodzą z nieznanego numeru, dlatego łatwo je rozpoznać.", a:false,
+        why:"Niestety nie. Oszuści potrafią podrobić nazwę nadawcy, tak żeby w skrzynce widniał np. „BANK”. Jedynym wiarygodnym testem jest sprawdzenie treści: linki, prośby o dane, presja czasu.", src:"NASK-PIB, CERT Polska", url:"https://www.cert.pl/" },
+      { q:"87% badanych jest przekonanych, że dezinformacja wpłynęła już na życie polityczne w ich kraju.", a:true,
+        why:"Dane UNESCO z 2023 r. pokazują skalę problemu. Dezinformacja podważa zaufanie do instytucji, nauki i mediów.", src:"UNESCO (2023) przez NASK", url:"https://www.nask.pl/dezinfo" },
+      { q:"Bank może poprosić telefonicznie o przepisanie pełnego kodu SMS, aby „potwierdzić tożsamość”.", a:false,
+        why:"Prawdziwy bank nigdy nie prosi o hasło, kod SMS ani dane karty. Każda taka prośba to oszustwo. Odłóż słuchawkę i zadzwoń na oficjalną infolinię banku.", src:"NASK-PIB, CBZC, WIB", url:"https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" },
+      { q:"Jeśli e-mail ma logo banku i profesjonalny wygląd, to na pewno pochodzi od banku.", a:false,
+        why:"Logo i wygląd łatwo podrobić. Sprawdzaj adres nadawcy litera po literze, nie klikaj linków i w razie wątpliwości wejdź na stronę banku wpisując adres samodzielnie.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { q:"Dezinformacja to problem dotyczący wszystkich grup wiekowych, nie tylko seniorów.", a:true,
+        why:"Instytucje takie jak NASK podkreślają, że działania edukacyjne są potrzebne niezależnie od grupy wiekowej. Każdy z nas może niechcący rozpowszechnić fałszywą treść.", src:"NASK-PIB", url:"https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" },
+      { q:"Treści wzbudzające silne emocje, jak strach czy gniew, są częściej rozpowszechniane, więc warto je sprawdzić zanim je udostępnisz.", a:true,
+        why:"Według Ośrodka Analizy Dezinformacji NASK treści o charakterze moralno-emocjonalnym są rozpowszechniane o ok. 20% częściej. Silne emocje to sygnał ostrzegawczy.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { q:"W latach 2022-2023 za pomocą AI wygenerowano tyle obrazów, ile zdjęć wykonano przez pierwsze 150 lat fotografii (według szacunków).", a:true,
+        why:"To szacunki Everypixel przytoczone przez Ośrodek Analizy Dezinformacji NASK. Granica między zdjęciem a obrazem AI coraz bardziej się zaciera, więc weryfikacja staje się kluczową umiejętnością.", src:"Everypixel przez OAD NASK", url:"https://oad.nask.pl/" },
+      { q:"Jeśli zdjęcie krąży w internecie od dawna i ma tysiące udostępnień, to znaczy, że jest prawdziwe.", a:false,
+        why:"Popularność nie jest dowodem prawdy, wręcz przeciwnie: fałszywki rozprzestrzeniają się szybciej niż prawdziwe informacje. Sprawdzaj źródło i szukaj zdjęcia w wyszukiwarce odwrotnej.", src:"MIT / Science (2018) przez OAD NASK", url:"https://oad.nask.pl/" },
+      { q:"Osoby, które dostały wskazówki o rozsądnym korzystaniu z mediów cyfrowych, rzadziej miały zamiar udostępniać fałszywe treści.", a:true,
+        why:"Dokładnie tak, o ok. 21% rzadziej. To dobra wiadomość: wiedza i edukacja medialna realnie zmniejszają ryzyko rozpowszechniania dezinformacji.", src:"OAD NASK", url:"https://oad.nask.pl/" }
+    ]
+  },
+  pulapka: {
+    title: "🪤 Wykryj Pułapkę",
+    desc: "Znajdź, na czym polega oszustwo.",
+    type: "mcq",
+    items: [
+      { tag:"SMS", meta:"Nadawca: BANK-ALERT", msg:"Szanowny Kliencie! Twoje konto zostało ZABLOKOWANE. Aby je odblokować w ciągu 30 minut, kliknij: http://twoj-bank-potwierdzenie24.info i podaj numer karty oraz kod SMS.",
+        opts:["Prośba o numer karty i kod SMS oraz podejrzany adres strony","Wiadomość jest za krótka","Użycie słowa „Kliencie”"], ok:0,
+        why:"Bank nigdy nie prosi o kod SMS ani numer karty, a adres „twoj-bank-potwierdzenie24.info” nie jest adresem banku. Dodatkowo sztuczny termin „30 minut” ma zablokować krytyczne myślenie. Podejrzane SMS-y przekaż na numer 8080.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Telefon", meta:"Nieznany numer", msg:"„Cześć babcio, to ja, Twój wnuczek. Miałem wypadek, policja mnie zatrzymała. Potrzebuję pilnie 5000 zł na konto kolegi z komisariatu. Nie mów mamie!”",
+        opts:["Wnuczek zadzwonił za późno","Klasyczna metoda „na wnuczka”: presja emocji, pilność, prośba o przelew na obce konto i zakaz informowania bliskich","Rozmowa trwała za długo"], ok:1,
+        why:"To podręcznikowy schemat „na wnuczka”. W 2022 r. straty z takich przestępstw przekroczyły 141 mln zł, a większość ofiar to osoby 65+. Zawsze odłóż słuchawkę i zadzwoń do rodziny na znany numer.", src:"Krajowy System Informacyjny Policji przez NASK, CBZC, WIB", url:"https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" },
+      { tag:"E-mail", meta:"od: kurier@paczki-info24.net", msg:"Twoja przesyłka oczekuje w magazynie. Do odblokowania dostawy należy dopłacić 1,50 zł. Przejdź do płatności, podając pełne dane karty.",
+        opts:["Kwota jest zbyt niska","Fałszywy nadawca, mikropłatność służąca wyłudzeniu danych karty","E-maile od kurierów zawsze zawierają błędy"], ok:1,
+        why:"Oszuści masowo wysyłają takie wiadomości. Prawdziwy kurier nie żąda dopłaty linkiem z nieznanego adresu. Nie wpisuj danych karty, w razie wątpliwości wejdź na stronę firmy z której zwykle korzystasz, wpisując adres samodzielnie.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Pytanie", meta:"Co robić z podejrzanym SMS-em?", msg:"Otrzymałeś SMS z podejrzanym linkiem podszywającym się pod bank. Co powinieneś zrobić?",
+        opts:["Kliknąć link, żeby sprawdzić, czy strona wygląda prawdziwie","Przekaż SMS na numer 8080 (CERT Polska), nie klikaj linku i usuń wiadomość","Wysłać SMS dalej znajomym z ostrzeżeniem o linku"], ok:1,
+        why:"CERT Polska prowadzi zgłaszanie podejrzanych SMS-ów na numer 8080. Dzięki masowym zgłoszeniom fałszywe numery i domeny są blokowane. Sam link klikamy nigdy, „dla sprawdzenia” też nie.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Social media", meta:"Post w mediach społecznościowych", msg:"„SZOK! Rząd wprowadza od JUTRA nowy podatek od emerytur, o którym nie mówią w TV!!! Udostępnij natychmiast, póki nie usuną tego posta!”",
+        opts:["Post nie ma źródła, daty ani autora, uderza w emocje i wzywa do natychmiastowego udostępnienia","Post jest napisany wielkimi literami","W mediach społecznościowych nie publikuje się wiadomości o podatkach"], ok:0,
+        why:"To typowy wzorzec dezinformacji: brak źródła, silne emocje (strach i gniew) i wezwanie do pilnego udostępniania. Zanim cokolwiek udostępnisz, sprawdź, czy piszą o tym wiarygodne media lub serwis weryfikujący.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { tag:"Telefon", meta:"„Infolinia banku”", msg:"„Dzień dobry, dzwonię z banku. Wykryliśmy próbę włamania na Pani konto. Aby ją zatrzymać, proszę zainstalować aplikację, którą zaraz dostanie Pani SMS-em, i podać kod instalatorowi.”",
+        opts:["Bank rzeczywiście czasem każe instalować aplikacje podczas rozmowy","Nigdy nie instaluj aplikacji na polecenie dzwoniącego: to metoda przejęcia konta; odłóż słuchawkę i zadzwoń do banku na oficjalny numer","Wystarczy poprosić o e-mail z potwierdzeniem"], ok:1,
+        why:"Oszuści kierują ofiary do instalacji aplikacji do zdalnego dostępu lub odczytu kodów SMS. Prawdziwy bank tego nie robi. Zawsze rozłącz się i dzwoń samodzielnie na numer z oficjalnej strony banku.", src:"NASK-PIB, CBZC, WIB", url:"https://www.gov.pl/web/baza-wiedzy/halo-tu-cyberbezpieczny-senior" },
+      { tag:"E-mail", meta:"od: nagrody@wygrales-iphone-a.today", msg:"GRATULACJE! Wygrałeś nowy iPhone! Aby odebrać nagrodę, podaj swoje dane osobowe i opłać 5 zł kosztów przesyłki w ciągu 24 godzin.",
+        opts:["Zbyt niska opłata za przesyłkę","Klasyczne oszustwo „fałszywa loteria”: nagroda, której nie brałeś w losowaniu, prośba o dane i opłatę","Adres e-mail jest zbyt długi"], ok:1,
+        why:"Nie wygrywa się w losowaniach, w których nie uczestniczyło. Celem jest wyłudzenie danych osobowych (potem używanych do kredytów) i opłaty „za wysyłkę”. Ignoruj i zgłoś jako spam.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Komunikator", meta:"Wiadomość od koleżanki", msg:"„Hej! To ja, Ania. Zmieniłam telefon, to nowy numer. Przysłałam Ci kod SMS, przepisz go szybko, potrzebuję do logowania!”",
+        opts:["Ania rzeczywiście mogła zmienić telefon","Przejęte konto lub podszywanie się: nigdy nie podawaj kodów SMS nikomu, nawet znajomym; zweryfikuj przez inne kanały","Kody SMS są zbyt długie do przepisywania"], ok:1,
+        why:"Kod SMS chroni Twoje konto. Jeśli przepiszesz go obcej osobie, przejmie ona Twoje konto (np. komunikator) i zacznie wyłudzać pieniądze od Twoich znajomych. Zawsze weryfikuj taką prośbę telefonicznie, znając głos rozmówcy.", src:"NASK-PIB", url:"https://www.nask.pl/media/2024/11/Poradnik__Halo__Tu_cyberbezpieczny_Senior.pdf" }
+    ]
+  },
+  ai: {
+    title: "🤖 AI czy Człowiek?",
+    desc: "Poznaj znaki materiałów tworzonych lub modyfikowanych przez AI.",
+    type: "mcq",
+    items: [
+      { tag:"Wideo", meta:"„Nagranie” z wystąpienia polityka", msg:"W krążącym w sieci wideo twarz polityka przy ruchach głowy lekko „faluje”, mruganie jest rzadkie i nienaturalne, a brzegi włosów rozmywają się.",
+        opts:["To wady kamery telefonu","Typowe artefakty deepfake, wygenerowanej lub podmienionej twarzy","Polityk był po prostu zmęczony"], ok:1,
+        why:"Deepfakei często mają problemy z mruganiem, konturem twarzy, włosami i zębami przy ruchu. Jeśli nagranie pokazuje coś skandalicznego, a oficjalne źródła milczą, potraktuj je z największą ostrożnością i poszukaj wiarygodnych doniesień.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { tag:"Telefon", meta:"Głos bliskiej osoby", msg:"Dostajesz telefon „od syna”. Głos jest podobny, ale intonacja jest płaska, jakby czytana, a osoba od razu prosi o pilny przelew i każe się nie odzywać nikomu.",
+        opts:["Syn jest smutny","Możliwy sklonowany głos (voice cloning) w metodzie „na wnuczka”; odłóż słuchawkę i zadzwoń do syna na jego numer","Telefony zawsze mają złą jakość dźwięku"], ok:1,
+        why:"Kilkanaście sekund głosu z mediów społecznościowych wystarczy dziś do w miarę wiernego klonowania głosu. Weryfikacja oddzielnym telefonem na znany numer to najprostsza i najskuteczniejsza obrona.", src:"NASK-PIB, poradnik dla seniorów (2024)", url:"https://www.nask.pl/media/2024/11/Poradnik__Halo__Tu_cyberbezpieczny_Senior.pdf" },
+      { tag:"Zdjęcie", meta:"„Zdjęcie” z niesamowitym zdarzeniem", msg:"Na zdjęciu widać osobę z sześcioma palcami u dłoni, lekko krzywe okulary i napisy w tle, które nie tworzą żadnych słów.",
+        opts:["Typowe błędy obrazów generowanych przez AI","Ktoś źle ustawił aparat","Rzadka wada genetyczna"], ok:0,
+        why:"Generatory obrazów mają trudność z dłońmi, tekstem, okularami, kolczykami i odbiciami. Takie błędy to silny sygnał, że obraz nie jest fotografią. Warto też przeszukać obraz wyszukiwarką odwrotną.", src:"OAD NASK, „Jak rozpoznać obraz wygenerowany przez AI?”", url:"https://oad.nask.pl/" },
+      { tag:"Artykuł", meta:"Serwis „newsowy”", msg:"Artykuł nie ma autora, daty ani źródła. Tekst jest bardzo ogólny, powtarza te same zdania i nie zawiera żadnych konkretów.",
+        opts:["Autor chciał zachować anonimowość","Podejrzenie masowo generowanej treści przez AI, służącej np. podbijaniu fałszywych narracji","Artykuł jest skrótem pełnej wersji"], ok:1,
+        why:"Serwisy generujące treści automatycznie publikują tysiące ogólnych tekstów, by wyglądały jak media i wspierały manipulacje. Zanim uwierzysz, sprawdź, kto stoi za stroną i czy inny wiarygodny serwis potwierdza informację.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { tag:"Pytanie", meta:"Jak zweryfikować wirujące w sieci zdjęcie?", msg:"W internecie rozpowszechniane jest zdjęcie, rzekomo z wczorajszych wydarzeń. Jaka jest najlepsza metoda weryfikacji?",
+        opts:["Sprawdzić liczbę lajków","Wyszukiwarka odwrotna obrazu i porównanie z doniesieniami wiarygodnych serwisów, także fact-checkingowych","Zapytać w komentarzach, czy zdjęcie jest prawdziwe"], ok:1,
+        why:"Wyszukiwarka odwrotna pokaże, gdzie zdjęcie pojawiło się wcześniej (często okaże się starsze albo z innego miejsca). Weryfikacji szukaj także w serwisach fact-checkingowych, np. Demagog.", src:"Demagog, OAD NASK", url:"https://demagog.org.pl/" },
+      { tag:"Wideo", meta:"Detal, który zdradza montaż", msg:"W nagraniu oświetlenie odbija się w okularach bohatera w innym kierunku niż światło pozostałych osób w kadrze.",
+        opts:["Niespójne odbicia światła mogą wskazywać na montaż lub wygenerowanie sceny przez AI","Okulary są po prostu zabrudzone","Kamera miała drugi tryb nagrywania"], ok:0,
+        why:"AI ma problem ze spójnością fizyki światła: odbicia, cienie i kierunek oświetlenia bywają niespójne. To jeden ze znaków rozpoznawczych opisywanych przez ośrodki zajmujące się dezinformacją.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { tag:"Profil", meta:"„Ekspert” w mediach społecznościowych", msg:"Nowy profil opublikował w ciągu 10 minut 20 niemal identycznych postów o „cudownym leku”, z tym samym zdjęciem awatara.",
+        opts:["Ekspert jest bardzo aktywny","Typowe zachowanie bota lub automatyzacji; nie polecaj takich treści dalej","To marketing sklepu"], ok:1,
+        why:"Masowe, powtarzalne publikacje z nowego konta to znak automatyzacji. Takie konta rozpowszechniają m.in. oszustwa „na cudowny lek”. Nie wchodź w interakcję i zgłoś profil w platformie.", src:"OAD NASK", url:"https://oad.nask.pl/" },
+      { tag:"Wideo", meta:"„Nagranie” ze stolicy", msg:"Kontrowersyjne wideo pokazuje znaną osobę mówiącą skandaliczne rzeczy. Żaden oficjalny serwis informacyjny w kraju ani za granicą nie pisze o tym nagraniu.",
+        opts:["Media celowo ukrywają prawdę","Prawdopodobny deepfake lub wyjęcie z kontekstu: przy skandalicznym materiale brak potwierdzenia w wiarygodnych źródłach jest sygnałem ostrzegawczym","Nagranie jest zbyt nowe"], ok:1,
+        why:"Pamiętaj o zasadzie: im bardziej skandaliczna treść, tym pilniejsza weryfikacja. Brak reakcji wiarygodnych mediów przy materiale szokującym to częsty znak manipulacji lub deepfake’a.", src:"OAD NASK", url:"https://oad.nask.pl/" }
+    ]
+  },
+  cyber: {
+    title: "🔐 Tarcza Cyber",
+    desc: "Zbuduj solidne fundamenty bezpieczeństwa online.",
+    type: "mcq",
+    items: [
+      { tag:"Hasła", meta:"Które hasło jest najlepsze?", msg:"Chcesz założyć konto e-mail. Które podejście jest najbezpieczniejsze?",
+        opts:["Krótkie hasło „Kot123”, łatwe do zapamiętania","Długa, unikalna fraza dla każdego serwisu, przechowywana w menedżerze haseł","To samo mocne hasło wszędzie, byle mocne"], ok:1,
+        why:"Długość i unikalność są kluczowe. Gdy jedno serwisowe hasło wycieknie, powtarzane wszędzie hasło otwiera oszustom drzwi do wszystkich kont. Menedżer haseł pamięta je za Ciebie.", src:"NASK-PIB, CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"2FA", meta:"Co to jest uwierzytelnianie dwuskładnikowe?", msg:"Twoja siostra pyta, po co włączać 2FA (drugi składnik logowania), skoro ma mocne hasło.",
+        opts:["2FA dodaje drugi czynnik (np. kod z aplikacji), więc kradzież samego hasła nie wystarczy do włamania","2FA przyspiesza logowanie","2FA jest potrzebne tylko w bankach"], ok:0,
+        why:"Hasła bywają kradzione i odgadywane. Drugi składnik (kod z aplikacji, klucz sprzętowy, biometria) sprawia, że samo hasło nie otworzy konta. Włącz 2FA przede wszystkim na poczcie i w bankowości.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Aktualizacje", meta:"Komunikat o aktualizacji systemu", msg:"Telefon prosi o aktualizację systemu. Co warto zrobić?",
+        opts:["Odkładać aktualizację, bo spowalnia telefon","Zainstalować aktualizację możliwie szybko: zawiera łatki bezpieczeństwa","Wyłączyć aktualizacje na stałe"], ok:1,
+        why:"Aktualizacje domykają znane luki, które oszuści i złośliwe oprogramowanie aktywnie wykorzystują. Dotyczy to też przeglądarki, aplikacji bankowych i routera.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Wi-Fi", meta:"Publiczne Wi-Fi w kawiarni", msg:"Siedzisz w kawiarni i chcesz sprawdzić konto bankowe. Jak postąpić?",
+        opts:["Publiczne Wi-Fi jest bezpieczne, skoro ma hasło","Unikać logowania do banku na publicznej sieci, a jeśli to konieczne, użyć własnego internetu w telefonie lub zaufanego VPN","Wpisać hasło szybko, to wystarczy"], ok:1,
+        why:"Otwarte sieci pozwalają przechwycić ruch lub podszyć się pod sieć o tej samej nazwie. Do operacji wrażliwych używaj internetu komórkowego.", src:"NASK-PIB, CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Zdalny dostęp", meta:"„Pomoc techniczna”", msg:"Dzwoni osoba podająca się za pomoc techniczną: „Wykryliśmy wirusa na Państwa komputerze. Proszę zezwolić na zdalne połączenie.”",
+        opts:["Zezwolić, bo wirus to poważna sprawa","Odmówić i odłożyć słuchawkę: firmy nie dzwonią z takimi prośbami; ewentualnie samodzielnie skontaktuj się z producentem przez oficjalną stronę","Zapytać o numer identyfikacyjny pracownika"], ok:1,
+        why:"„Wsparcie techniczne” z prośbą o zdalny dostęp to klasyczna metoda przejęcia komputera i kont. Nikt nie wykrywa wirusa na cudzym komputerze telefonicznie.", src:"CERT Polska", url:"https://www.cert.pl/" },
+      { tag:"Reakcja", meta:"Podejrzewasz oszustwo", msg:"Przez przypadek podałeś dane karty w podejrzanej witrynie. Co robisz w pierwszej kolejności?",
+        opts:["Czekasz, może nic się nie stanie","Natychmiast kontaktujesz się z bankiem, blokujesz kartę i zgłaszasz incydent (np. na incydent.cert.pl), w razie straty także na 112","Zmieniasz tylko hasło w tej witrynie"], ok:1,
+        why:"Szybka reakcja pozwala zablokować transakcje. Bank ma procedury odwoływania płatności, a CERT Polska zbiera zgłoszenia incydentów. Im szybciej, tym większa szansa na zatrzymanie strat.", src:"CERT Polska", url:"https://incydent.cert.pl" },
+      { tag:"Kopie zapasowe", meta:"Zasada 3-2-1", msg:"Co oznacza dobra praktyka tworzenia kopii zapasowych „3-2-1”?",
+        opts:["3 hasła, 2 konta, 1 bank","3 kopie danych, na 2 różnych nośnikach, w tym 1 poza domem (np. w chmurze)","3 razy dziennie restart komputera"], ok:1,
+        why:"Kopie zapasowe to tarcza na wypadek awarii, kradzieży lub złośliwego oprogramowania szyfrującego dane. Zasada 3-2-1 to standard zalecany w materiałach edukacyjnych o bezpieczeństwie.", src:"NASK-PIB, materiały edukacyjne ESCM", url:"https://www.nask.pl/" },
+      { tag:"Dzieci", meta:"Bezpieczeństwo najmłodszych", msg:"Jak pomóc dziecku bezpiecznie korzystać z internetu?",
+        opts:["Zakazać internetu całkowicie","Rozmawiać o zagrożeniach, ustalić zasady, korzystać z kontroli rodzicielskiej i uczyć krytycznego myślenia, także o dezinformacji","Pozwolić na wszystko, dziecko samo się nauczy"], ok:1,
+        why:"Instytucje takie jak NASK publikują materiały o tym, jak rozmawiać z dziećmi i młodzieżą o dezinformacji. Dialog plus wspólne zasady działa lepiej niż zakaz, a umiejętność krytycznej oceny treści chroni na lata.", src:"NASK-PIB", url:"https://www.nask.pl/dezinfo" }
+    ]
+  }
+};
+
+/* ============ STAN ============ */
+const LS = { theme:"tp_theme", size:"tp_size", music:"tp_music", sfx:"tp_sfx", best:"tp_best" };
+let state = { mode:null, items:[], idx:0, score:0, streak:0, locked:false };
+
+/* ============ AUDIO (Web Audio API, bez plików) ============ */
+const Audio2 = {
+  ctx:null, master:null, musicGain:null, timer:null, step:0, musicOn:true, sfxOn:true,
+  init(){
+    if(this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination);
+    this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.16; this.musicGain.connect(this.master);
+  },
+  tone(freq, t0, dur, type, peak, dest){
+    const c=this.ctx, o=c.createOscillator(), g=c.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(dest||this.master);
+    o.start(t0); o.stop(t0+dur+0.05);
+  },
+  /* Generatywna muzyka w tle: łagodne arpeggia w skali pentatonicznej */
+  startMusic(){
+    this.init(); if(!this.ctx || this.timer) return;
+    if(this.ctx.state === "suspended") this.ctx.resume();
+    const scale=[220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
+    const roots=[220, 174.61, 196, 164.81];
+    let beat=0;
+    const stepDur=0.30;
+    this.timer = setInterval(()=>{
+      if(!this.musicOn) return;
+      const t = this.ctx.currentTime + 0.05;
+      const chord = Math.floor(beat/8) % roots.length;
+      const root = roots[chord];
+      // akord w tle
+      if(beat % 8 === 0){
+        this.tone(root, t, 2.4, "sine", 0.05, this.musicGain);
+        this.tone(root*1.5, t, 2.4, "sine", 0.035, this.musicGain);
+        this.tone(root*2, t, 2.4, "sine", 0.03, this.musicGain);
+      }
+      // arpeggio
+      const n = scale[(beat*3 + chord) % scale.length];
+      this.tone(n, t, 0.55, "triangle", 0.06, this.musicGain);
+      if(beat % 4 === 0) this.tone(n*2, t, 0.4, "sine", 0.02, this.musicGain);
+      beat++;
+    }, stepDur*1000);
+  },
+  stopMusic(){ if(this.timer){ clearInterval(this.timer); this.timer=null; } },
+  sfx(kind){
+    if(!this.sfxOn) return;
+    this.init(); if(!this.ctx) return;
+    if(this.ctx.state === "suspended") this.ctx.resume();
+    const t=this.ctx.currentTime;
+    if(kind==="click"){ this.tone(660, t, .07, "square", .05); }
+    else if(kind==="good"){ this.tone(523.25,t,.12,"triangle",.12); this.tone(659.25,t+.10,.12,"triangle",.12); this.tone(783.99,t+.20,.22,"triangle",.12); }
+    else if(kind==="bad"){ this.tone(196,t,.22,"sawtooth",.09); this.tone(155,t+.14,.3,"sawtooth",.09); }
+    else if(kind==="win"){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,t+i*.13,.25,"triangle",.12)); }
+  }
+};
+
+/* ============ USTAWIENIA ============ */
+const $=s=>document.querySelector(s);
+function loadSettings(){
+  const theme = localStorage.getItem(LS.theme) || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  setTheme(theme);
+  const size = localStorage.getItem(LS.size) || "normal";
+  setSize(size);
+  Audio2.musicOn = localStorage.getItem(LS.music) !== "off";
+  Audio2.sfxOn = localStorage.getItem(LS.sfx) !== "off";
+  syncToggles();
+}
+function setTheme(t){ document.documentElement.setAttribute("data-theme", t); localStorage.setItem(LS.theme,t);
+  $("#btnTheme").textContent = t==="dark" ? "🌙" : "☀️"; }
+function setSize(s){ document.documentElement.setAttribute("data-size", s==="big"?"big":"normal"); localStorage.setItem(LS.size,s);
+  $("#btnFont").setAttribute("aria-pressed", s==="big" ? "true":"false"); }
+function syncToggles(){ $("#btnMusic").setAttribute("aria-pressed", Audio2.musicOn?"true":"false"); $("#btnSfx").setAttribute("aria-pressed", Audio2.sfxOn?"true":"false"); }
+
+$("#btnTheme").addEventListener("click", ()=>{ Audio2.sfx("click"); setTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light":"dark"); });
+$("#btnFont").addEventListener("click", ()=>{ Audio2.sfx("click"); setSize(document.documentElement.getAttribute("data-size")==="big" ? "normal":"big"); });
+$("#btnMusic").addEventListener("click", ()=>{
+  Audio2.musicOn = !Audio2.musicOn; localStorage.setItem(LS.music, Audio2.musicOn?"on":"off"); syncToggles();
+  if(Audio2.musicOn) Audio2.startMusic(); else Audio2.stopMusic();
+});
+$("#btnSfx").addEventListener("click", ()=>{ Audio2.sfxOn = !Audio2.sfxOn; localStorage.setItem(LS.sfx, Audio2.sfxOn?"on":"off"); syncToggles(); Audio2.sfx("click"); });
+
+/* ============ NAWIGACJA ============ */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("#"+id).classList.add("active");
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".modebtn").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    Audio2.sfx("click");
+    const m=b.dataset.mode;
+    if(m) startGame(m);
+    else if(b.dataset.open==="knowledge") show("screen-knowledge");
+  });
+});
+$("#kBack").addEventListener("click", ()=>{ Audio2.sfx("click"); show("screen-menu"); });
+$("#gBack").addEventListener("click", ()=>{ Audio2.sfx("click"); show("screen-menu"); });
+$("#rMenu").addEventListener("click", ()=>{ Audio2.sfx("click"); showBests(); show("screen-menu"); });
+$("#rAgain").addEventListener("click", ()=>{ Audio2.sfx("click"); if(state.mode) startGame(state.mode); });
+
+function getBests(){ try{ return JSON.parse(localStorage.getItem(LS.best)||"{}"); }catch(e){ return {}; } }
+function showBests(){
+  const b=getBests();
+  Object.keys(MODES).forEach(m=>{
+    $("#best-"+m).textContent = b[m]!==undefined ? ("rekord: "+b[m]) : "";
+  });
+}
+
+/* ============ LOGIKA GRY ============ */
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
+
+function startGame(mode){
+  const conf = MODES[mode];
+  state = { mode, items: shuffle(conf.items).slice(0, 6), idx:0, score:0, streak:0, locked:false };
+  $("#gMode").textContent = conf.title;
+  $("#gFeedback").className="feedback";
+  show("screen-game");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const conf = MODES[state.mode], it = state.items[state.idx];
+  state.locked=false;
+  $("#gScore").textContent = state.score+" pkt";
+  $("#gStreak").textContent = state.streak>=2 ? ("🔥 seria "+state.streak) : "";
+  $("#gBar").style.width = (state.idx/state.items.length*100)+"%";
+  $("#gFeedback").className="feedback";
+  $("#gNext").style.display="none";
+
+  const q=$("#gQuestion");
+  if(conf.type==="tf"){
+    q.innerHTML = "<span class='tag'>Pytanie "+(state.idx+1)+" z "+state.items.length+"</span><h2>"+esc(it.q)+"</h2>"+
+      "<p class='muted'>Prawdziwa informacja, czy wprowadzająca w błąd?</p>";
+  } else {
+    let msgHtml="";
+    if(it.msg) msgHtml = "<div class='msgcard "+(it.tag==="SMS"?"sms":it.tag==="E-mail"?"mail":"social")+"'><div class='meta'>"+esc(it.meta||"")+"</div>"+esc(it.msg).replace(/\n/g,"<br>")+"</div>";
+    else msgHtml = "<div class='msgcard social'><div class='meta'>"+esc(it.meta||"")+"</div>"+esc(it.msg||"")+"</div>";
+    q.innerHTML = "<span class='tag'>"+esc(it.tag||"")+" · Pytanie "+(state.idx+1)+" z "+state.items.length+"</span>"+msgHtml;
+  }
+
+  const ans=$("#gAnswers"); ans.innerHTML="";
+  if(conf.type==="tf"){
+    const row=document.createElement("div"); row.className="row2";
+    const bt=document.createElement("button"); bt.className="btn"; bt.innerHTML="✅ Prawda";
+    const bf=document.createElement("button"); bf.className="btn"; bf.innerHTML="❌ Fałsz / manipulacja";
+    bt.onclick=()=>answerTF(it,true); bf.onclick=()=>answerTF(it,false);
+    row.appendChild(bt); row.appendChild(bf); ans.appendChild(row);
+  } else {
+    const order = shuffle(it.opts.map((o,i)=>i));
+    order.forEach(i=>{
+      const b=document.createElement("button"); b.className="btn"; b.textContent=it.opts[i];
+      b.onclick=()=>answerMCQ(it,i,b);
+      ans.appendChild(b);
+    });
+  }
+}
+
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function answerTF(it, chosen){
+  if(state.locked) return; state.locked=true;
+  const correct = it.a===chosen;
+  finishAnswer(correct, correct ? "Świetnie! To prawdziwa, zweryfikowana informacja." : "To pułapka! Poniżej wyjaśnienie.", it.why, it.src, it.url);
+}
+
+function answerMCQ(it, chosenIdx, btn){
+  if(state.locked) return; state.locked=true;
+  const correct = chosenIdx===it.ok;
+  // podświetl właściwą odpowiedź
+  const btns=[...$("#gAnswers").querySelectorAll(".btn")];
+  btns.forEach(b=>{ b.style.pointerEvents="none"; });
+  if(!correct) btn.classList.add("bad");
+  const correctBtn = btns.find(b=>b.textContent===it.opts[it.ok]);
+  if(correctBtn) correctBtn.classList.add("ok");
+  finishAnswer(correct, correct ? "Dobrze! To jest właściwy trop." : "Niestety, to nie ta pułapka. Poniżej wyjaśnienie.", it.why, it.src, it.url);
+}
+
+function finishAnswer(correct, verdict, why, src, url){
+  state.streak = correct ? state.streak+1 : 0;
+  if(correct){ state.score += 10 + Math.min(state.streak-1,4)*2; Audio2.sfx("good"); }
+  else Audio2.sfx("bad");
+  $("#gScore").textContent = state.score+" pkt";
+  $("#gStreak").textContent = state.streak>=2 ? ("🔥 seria "+state.streak) : "";
+  const fb=$("#gFeedback");
+  fb.className = "feedback show "+(correct?"good":"err");
+  fb.innerHTML = "<div class='verdict'>"+esc(verdict)+"</div><p>"+esc(why)+"</p>"+
+    "<p style='margin-top:8px;font-size:.85rem;'>Źródło: <a href='"+esc(url)+"' target='_blank' rel='noopener'>"+esc(src)+"</a></p>";
+  const next=$("#gNext"); next.style.display="inline-flex";
+  next.textContent = state.idx+1 < state.items.length ? "Dalej →" : "Zobacz wynik →";
+}
+$("#gNext").addEventListener("click", ()=>{
+  Audio2.sfx("click");
+  state.idx++;
+  if(state.idx < state.items.length) renderQuestion();
+  else endGame();
+});
+
+function endGame(){
+  const total = state.items.length*10 + 4*2; // maksimum przy pełnej serii
+  const pct = state.score/total;
+  let em="🛡️", title="Misja zakończona!", text="";
+  if(pct>=0.9){ em="🏆"; title="Tarcza Prawdy zdobyta!"; text="Znakomicie rozpoznajesz manipulacje. Podziel się tą grą z bliskimi, szczególnie seniorami: o 21% rzadziej udostępniają fałszywe treści osoby, które dostały wskazówki o bezpiecznym korzystaniu z mediów (OAD NASK)."; }
+  else if(pct>=0.6){ em="💪"; title="Niezły wynik!"; text="Znajomość czerwonych flag rośnie z każdą rundą. Zajrzyj do Bazy Wiedzy, żeby uzupełnić wiedzę, i zagraj ponownie."; }
+  else { em="📖"; title="To dopiero początek!"; text="Nie martw się: każda pomyłka to lekcja. Zajrzyj do Bazy Wiedzy, a potem spróbuj jeszcze raz. Edukacja realnie zmniejsza ryzyko oszustwa."; }
+  $("#rEmoji").textContent=em; $("#rTitle").textContent=title; $("#rText").textContent=text;
+  $("#rScore").textContent = state.score+" / "+total+" pkt";
+  const b=getBests();
+  if(b[state.mode]===undefined || state.score>b[state.mode]){ b[state.mode]=state.score; localStorage.setItem(LS.best, JSON.stringify(b)); }
+  Audio2.sfx(pct>=0.6 ? "win":"good");
+  show("screen-result");
+}
+
+/* ============ START ============ */
+loadSettings();
+showBests();
+// Muzyka startuje po pierwszej interakcji użytkownika (polityka przeglądarek)
+document.addEventListener("pointerdown", function once(){ Audio2.init(); if(Audio2.musicOn) Audio2.startMusic(); document.removeEventListener("pointerdown", once); }, {once:true});
+// Skróty klawiszowe dla dostępności
+document.addEventListener("keydown", e=>{
+  if($("#screen-game").classList.contains("active") && !state.locked){
+    const btns=[...$("#gAnswers").querySelectorAll(".btn")];
+    if(e.key>="1" && e.key<=String(btns.length)) btns[Number(e.key)-1].click();
+  }
+  if(e.key==="Enter" && $("#gNext").style.display!=="none" && state.locked) $("#gNext").click();
+});
+</script>
+</body>
+</html>
